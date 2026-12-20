@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Tracker | Dashboard</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); padding: 2rem; }
+        
+        .container { max-width: 1000px; margin: 0 auto; }
+        
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        h1 { font-size: 1.5rem; color: var(--text); }
+        .btn { background: var(--primary); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn:hover { opacity: 0.9; }
+
+        /* Dashboard Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-card { background: var(--card-bg); padding: 1.5rem; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid var(--border); }
+        .stat-title { font-size: 0.875rem; color: var(--text-light); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .stat-value { font-size: 2rem; font-weight: 700; }
+        .stat-value.paid { color: #10b981; }
+        .stat-value.unpaid { color: #ef4444; }
+
+        /* Invoice Form */
+        .form-section { background: var(--card-bg); padding: 1.5rem; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid var(--border); margin-bottom: 2rem; display: none; }
+        .form-section.active { display: block; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        label { font-size: 0.875rem; font-weight: 600; }
+        input, select { padding: 0.75rem; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; }
+        input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+        /* Invoice Table */
+        .table-section { background: var(--card-bg); border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid var(--border); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 1rem; border-bottom: 1px solid var(--border); }
+        th { background: #f1f5f9; font-size: 0.875rem; color: var(--text-light); font-weight: 600; }
+        .status { padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+        .status.paid { background: #d1fae5; color: #065f46; }
+        .status.unpaid { background: #fee2e2; color: #991b1b; }
+        .status.overdue { background: #fef3c7; color: #92400e; }
+    </style>
+</head>
+<body>
+
+    <!-- Login Screen -->
+    <div id="login-screen" style="display:flex; justify-content:center; align-items:center; min-height:80vh;">
+        <div style="background:white; padding:2rem; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1); max-width:400px; width:100%; text-align:center;">
+            <h1 style="margin-bottom:0.5rem;">📊 Invoice Tracker</h1>
+            <p style="color:#64748b; margin-bottom:1.5rem;">Enter your email to get a magic login link.</p>
+            <input type="email" id="login-email" placeholder="you@example.com" style="width:100%; padding:0.75rem; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:1rem;">
+            <button onclick="sendMagicLink()" class="btn" style="width:100%;">Send Magic Link</button>
+            <p id="login-msg" style="margin-top:1rem; color:#10b981; font-size:0.9rem;"></p>
+        </div>
+    </div>
+
+    <!-- Dashboard (hidden until logged in) -->
+    <div class="container" id="dashboard" style="display:none;">
+        <header>
+            <h1>📊 Invoice Tracker</h1>
+            <div>
+                <button class="btn" onclick="toggleForm()">+ Add Invoice</button>
+                <button class="btn" style="background:#94a3b8; margin-left:8px;" onclick="logout()">Logout</button>
+            </div>
+        </header>
+
+        <!-- Top Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-title">Total Outstanding</div>
+                <div class="stat-value unpaid" id="total-outstanding">$0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">Total Paid</div>
+                <div class="stat-value paid" id="total-paid">$0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">Total Invoices</div>
+                <div class="stat-value" id="total-count">0</div>
+            </div>
+        </div>
+
+        <!-- Add Invoice Form -->
+        <div class="form-section" id="invoice-form">
+            <h2 style="margin-bottom: 1rem; font-size: 1.25rem;">New Invoice</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Client Name</label>
+                    <input type="text" id="clientName" placeholder="e.g. Acme Corp">
+                </div>
+                <div class="form-group">
+                    <label>Amount ($)</label>
+                    <input type="number" id="amount" placeholder="e.g. 1500">
+                </div>
+                <div class="form-group">
+                    <label>Due Date</label>
+                    <input type="date" id="dueDate">
+                </div>
+            </div>
+            <button class="btn" onclick="addInvoice()">Save Invoice</button>
+            <button class="btn" style="background: #94a3b8; margin-left: 10px;" onclick="toggleForm()">Cancel</button>
+        </div>
+
+        <!-- Invoices List -->
+        <div class="table-section">
+            <div style="padding: 1rem; border-bottom: 1px solid var(--border); display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+                <input type="text" id="searchInput" placeholder="Search client..." oninput="loadInvoices()" style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px; flex: 1; min-width: 150px;">
+                <select id="filterStatus" onchange="loadInvoices()" style="padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px;">
+                    <option value="all">All Invoices</option>
+                    <option value="unpaid">Unpaid</option>
+                    <option value="paid">Paid</option>
+                    <option value="overdue">Overdue</option>
+                </select>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Client</th>
+                        <th>Amount</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="invoice-list">
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                            Loading invoices...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        let supabaseClient = null;
+
+        async function initAuth() {
+            const configRes = await fetch('/config');
+            const config = await configRes.json();
+            supabaseClient = supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session) {
+                showDashboard();
+            } else {
+                document.getElementById('login-screen').style.display = 'flex';
+            }
+
+            supabaseClient.auth.onAuthStateChange((_event, session) => {
+                if (session) showDashboard();
+                else {
+                    document.getElementById('dashboard').style.display = 'none';
+                    document.getElementById('login-screen').style.display = 'flex';
+                }
+            });
+        }
+
+        async function sendMagicLink() {
+            const email = document.getElementById('login-email').value;
+            if (!email) return alert("Please enter your email.");
+            const { error } = await supabaseClient.auth.signInWithOtp({ email });
+            const msg = document.getElementById('login-msg');
+            if (error) {
+                msg.style.color = '#ef4444';
+                msg.textContent = "Error: " + error.message;
+            } else {
+                msg.style.color = '#10b981';
+                msg.textContent = "Check your email for the magic link!";
+            }
+        }
+
+        async function getToken() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            return session?.access_token;
+        }
+
+        function showDashboard() {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            loadInvoices();
+        }
+
+        async function logout() {
+            await supabaseClient.auth.signOut();
+        }
+
+        function toggleForm() {
+            const form = document.getElementById('invoice-form');
+            form.classList.toggle('active');
+        }
+
+        async function addInvoice() {
+            const clientName = document.getElementById('clientName').value;
+            const amount = document.getElementById('amount').value;
+            const dueDate = document.getElementById('dueDate').value;
+
+            if (!clientName || !amount || !dueDate) {
+                alert("Please fill in all fields!");
+                return;
+            }
+
+            try {
+                const token = await getToken();
+                const response = await fetch('/add-invoice', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        client_name: clientName,
+                        amount: parseFloat(amount),
+                        due_date: dueDate
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert("🎉 Success! Invoice saved to the database.");
+                    document.getElementById('clientName').value = '';
+                    document.getElementById('amount').value = '';
+                    document.getElementById('dueDate').value = '';
+                    toggleForm();
+                    loadInvoices();
+                } else {
+                    alert("Error: " + result.error);
+                }
+            } catch (error) {
+                console.error("Error:", error);
+                alert("Something went wrong. Check the terminal.");
+            }
+        }
+
+        async function loadInvoices() {
+            try {
+                const token = await getToken();
+                const response = await fetch('/get-invoices', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                let invoices = await response.json();
+
+                const search = document.getElementById('searchInput').value.toLowerCase();
+                const filter = document.getElementById('filterStatus').value;
+                const today = new Date().toISOString().split('T')[0];
+
+                // Keep totals based on all invoices
+                const allInvoices = [...invoices];
+
+                invoices = invoices.filter(inv => {
+                    const matchesSearch = inv.client_name.toLowerCase().includes(search);
+                    const isPaid = inv.status === 'paid';
+                    const isOverdue = !isPaid && inv.due_date < today;
+
+                    if (filter === 'paid') return matchesSearch && isPaid;
+                    if (filter === 'unpaid') return matchesSearch && !isPaid;
+                    if (filter === 'overdue') return matchesSearch && isOverdue;
+                    return matchesSearch;
+                });
+
+                const list = document.getElementById('invoice-list');
+                const totalOutstanding = document.getElementById('total-outstanding');
+                const totalPaid = document.getElementById('total-paid');
+                const totalCount = document.getElementById('total-count');
+
+                let outstandingSum = 0;
+                let paidSum = 0;
+
+                allInvoices.forEach(inv => {
+                    if (inv.status === 'paid') paidSum += Number(inv.amount);
+                    else outstandingSum += Number(inv.amount);
+                });
+
+                totalOutstanding.textContent = `$${outstandingSum.toFixed(2)}`;
+                totalPaid.textContent = `$${paidSum.toFixed(2)}`;
+                totalCount.textContent = allInvoices.length;
+
+                if (invoices.length === 0) {
+                    list.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #64748b;">No invoices found. Click "Add Invoice" to get started!</td></tr>`;
+                    return;
+                }
+
+                list.innerHTML = invoices.map(inv => {
+                    const isPaid = inv.status === 'paid';
+                    const isOverdue = !isPaid && inv.due_date < today;
+
+                    let statusClass = isPaid ? 'paid' : 'unpaid';
+                    let statusText = isPaid ? 'Paid' : 'Unpaid';
+                    if (isOverdue) {
+                        statusClass = 'overdue';
+                        statusText = 'Overdue';
+                    }
+
+                    return `
+                        <tr>
+                            <td>${inv.client_name}</td>
+                            <td>$${Number(inv.amount).toFixed(2)}</td>
+                            <td>${inv.due_date}</td>
+                            <td><span class="status ${statusClass}">${statusText}</span></td>
+                            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button onclick="togglePaid(${inv.id}, '${inv.status}')" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: ${isPaid ? '#94a3b8' : '#10b981'};">
+                                    Mark ${isPaid ? 'Unpaid' : 'Paid'}
+                                </button>
+                                ${!isPaid ? `<button onclick="sendReminder('${inv.client_name}', ${inv.amount}, '${inv.due_date}')" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: #f59e0b;">Reminder</button>` : ''}
+                                <button onclick="deleteInvoice(${inv.id})" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: #ef4444;">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+            } catch (error) {
+                console.error("Error loading invoices:", error);
+            }
+        }
+
+        async function togglePaid(id, currentStatus) {
+            const newStatus = currentStatus === 'paid' ? 'unpaid' : 'paid';
+            const token = await getToken();
+            await fetch(`/update-invoice/${id}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ status: newStatus })
+            });
+            loadInvoices();
+        }
+
+        async function deleteInvoice(id) {
+            if (!confirm("Are you sure you want to delete this invoice?")) return;
+            const token = await getToken();
+            await fetch(`/delete-invoice/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            loadInvoices();
+        }
+
+        function sendReminder(clientName, amount, dueDate) {
+            const subject = `Friendly Reminder: Invoice for ${clientName}`;
+            const body = `Hi ${clientName},\n\nHope you're doing well! This is a friendly reminder that an invoice of $${Number(amount).toFixed(2)} due on ${dueDate} is still outstanding.\n\nPlease let me know if you have any questions or if it has already been sent.\n\nBest regards,`;
+            
+            navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`);
+            alert(`📋 Reminder copied to clipboard!\n\nSubject: ${subject}\n\n${body}`);
+        }
+
+        window.onload = initAuth;
+    </script>
+</body>
+</html>
