@@ -34,7 +34,7 @@
         /* Invoice Form */
         .form-section { background: var(--card-bg); padding: 1.5rem; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid var(--border); margin-bottom: 2rem; display: none; }
         .form-section.active { display: block; }
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
         .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
         label { font-size: 0.875rem; font-weight: 600; }
         input, select { padding: 0.75rem; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; }
@@ -64,7 +64,7 @@
         </div>
     </div>
 
-    <!-- Dashboard (hidden until logged in) -->
+    <!-- Dashboard -->
     <div class="container" id="dashboard" style="display:none;">
         <header>
             <h1>📊 Invoice Tracker</h1>
@@ -74,7 +74,6 @@
             </div>
         </header>
 
-        <!-- Top Stats -->
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-title">Total Outstanding</div>
@@ -97,6 +96,10 @@
                 <div class="form-group">
                     <label>Client Name</label>
                     <input type="text" id="clientName" placeholder="e.g. Acme Corp">
+                </div>
+                <div class="form-group">
+                    <label>Client Email</label>
+                    <input type="email" id="clientEmail" placeholder="client@example.com">
                 </div>
                 <div class="form-group">
                     <label>Amount ($)</label>
@@ -204,11 +207,12 @@
 
         async function addInvoice() {
             const clientName = document.getElementById('clientName').value;
+            const clientEmail = document.getElementById('clientEmail').value;
             const amount = document.getElementById('amount').value;
             const dueDate = document.getElementById('dueDate').value;
 
             if (!clientName || !amount || !dueDate) {
-                alert("Please fill in all fields!");
+                alert("Please fill in Client Name, Amount, and Due Date!");
                 return;
             }
 
@@ -222,6 +226,7 @@
                     },
                     body: JSON.stringify({
                         client_name: clientName,
+                        client_email: clientEmail,
                         amount: parseFloat(amount),
                         due_date: dueDate
                     })
@@ -230,8 +235,9 @@
                 const result = await response.json();
 
                 if (response.ok) {
-                    alert("🎉 Success! Invoice saved to the database.");
+                    alert("🎉 Success! Invoice saved.");
                     document.getElementById('clientName').value = '';
+                    document.getElementById('clientEmail').value = '';
                     document.getElementById('amount').value = '';
                     document.getElementById('dueDate').value = '';
                     toggleForm();
@@ -257,7 +263,6 @@
                 const filter = document.getElementById('filterStatus').value;
                 const today = new Date().toISOString().split('T')[0];
 
-                // Keep totals based on all invoices
                 const allInvoices = [...invoices];
 
                 invoices = invoices.filter(inv => {
@@ -289,7 +294,7 @@
                 totalCount.textContent = allInvoices.length;
 
                 if (invoices.length === 0) {
-                    list.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #64748b;">No invoices found. Click "Add Invoice" to get started!</td></tr>`;
+                    list.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #64748b;">No invoices found.</td></tr>`;
                     return;
                 }
 
@@ -314,7 +319,7 @@
                                 <button onclick="togglePaid(${inv.id}, '${inv.status}')" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: ${isPaid ? '#94a3b8' : '#10b981'};">
                                     Mark ${isPaid ? 'Unpaid' : 'Paid'}
                                 </button>
-                                ${!isPaid ? `<button onclick="sendReminder('${inv.client_name}', ${inv.amount}, '${inv.due_date}')" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: #f59e0b;">Reminder</button>` : ''}
+                                ${!isPaid ? `<button onclick="sendReminder('${inv.client_name}', '${inv.client_email || ''}', ${inv.amount}, '${inv.due_date}')" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: #f59e0b;">Reminder</button>` : ''}
                                 <button onclick="deleteInvoice(${inv.id})" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: #ef4444;">Delete</button>
                             </td>
                         </tr>
@@ -350,12 +355,43 @@
             loadInvoices();
         }
 
-        function sendReminder(clientName, amount, dueDate) {
-            const subject = `Friendly Reminder: Invoice for ${clientName}`;
-            const body = `Hi ${clientName},\n\nHope you're doing well! This is a friendly reminder that an invoice of $${Number(amount).toFixed(2)} due on ${dueDate} is still outstanding.\n\nPlease let me know if you have any questions or if it has already been sent.\n\nBest regards,`;
-            
-            navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`);
-            alert(`📋 Reminder copied to clipboard!\n\nSubject: ${subject}\n\n${body}`);
+        async function sendReminder(clientName, clientEmail, amount, dueDate) {
+            if (!clientEmail) {
+                const email = prompt(`No email saved for ${clientName}. Enter their email to send the reminder:`);
+                if (!email) return;
+                clientEmail = email;
+            }
+
+            const confirmSend = confirm(`Send an automatic email reminder to ${clientName} (${clientEmail}) for $${Number(amount).toFixed(2)}?`);
+            if (!confirmSend) return;
+
+            try {
+                const token = await getToken();
+                const response = await fetch('/send-reminder', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        client_name: clientName,
+                        client_email: clientEmail,
+                        amount: amount,
+                        due_date: dueDate
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert("📧 Reminder email sent!");
+                } else {
+                    alert("Error: " + result.error);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Failed to send email. Check the terminal.");
+            }
         }
 
         window.onload = initAuth;
