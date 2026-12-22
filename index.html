@@ -147,6 +147,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+      <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         let supabaseClient = null;
 
@@ -319,7 +320,7 @@
                                 <button onclick="togglePaid(${inv.id}, '${inv.status}')" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: ${isPaid ? '#94a3b8' : '#10b981'};">
                                     Mark ${isPaid ? 'Unpaid' : 'Paid'}
                                 </button>
-                                ${!isPaid ? `<button onclick="sendReminder('${inv.client_name}', '${inv.client_email || ''}', ${inv.amount}, '${inv.due_date}')" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: #f59e0b;">Reminder</button>` : ''}
+                                ${!isPaid ? `<button onclick="sendReminder('${inv.client_name}', ${inv.amount}, '${inv.due_date}')" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: #f59e0b;">Reminder</button>` : ''}
                                 <button onclick="deleteInvoice(${inv.id})" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: #ef4444;">Delete</button>
                             </td>
                         </tr>
@@ -355,43 +356,17 @@
             loadInvoices();
         }
 
-        async function sendReminder(clientName, clientEmail, amount, dueDate) {
-            if (!clientEmail) {
-                const email = prompt(`No email saved for ${clientName}. Enter their email to send the reminder:`);
-                if (!email) return;
-                clientEmail = email;
-            }
-
-            const confirmSend = confirm(`Send an automatic email reminder to ${clientName} (${clientEmail}) for $${Number(amount).toFixed(2)}?`);
-            if (!confirmSend) return;
-
-            try {
-                const token = await getToken();
-                const response = await fetch('/send-reminder', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify({
-                        client_name: clientName,
-                        client_email: clientEmail,
-                        amount: amount,
-                        due_date: dueDate
-                    })
-                });
-
-                const result = await response.json();
-
-                if (response.ok) {
-                    alert("📧 Reminder email sent!");
-                } else {
-                    alert("Error: " + result.error);
-                }
-            } catch (err) {
-                console.error(err);
-                alert("Failed to send email. Check the terminal.");
-            }
+        function sendReminder(clientName, amount, dueDate) {
+            const subject = `Friendly Reminder: Invoice for ${clientName}`;
+            const body = `Hi ${clientName},\n\nHope you're doing well! This is a friendly reminder that an invoice of $${Number(amount).toFixed(2)} due on ${dueDate} is still outstanding.\n\nPlease let me know if you have any questions or if it has already been sent.\n\nBest regards,`;
+            
+            const fullMessage = `Subject: ${subject}\n\n${body}`;
+            
+            navigator.clipboard.writeText(fullMessage).then(() => {
+                alert(`📋 Reminder message copied to clipboard!\n\nYou can now paste it into an email or WhatsApp to ${clientName}.`);
+            }).catch(() => {
+                prompt("Copy this reminder message:", fullMessage);
+            });
         }
 
         window.onload = initAuth;
