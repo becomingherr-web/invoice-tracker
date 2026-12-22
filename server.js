@@ -22,9 +22,12 @@ function getUserSupabase(token) {
     return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY, {
         global: { headers: { Authorization: `Bearer ${token}` } }
     });
-}
-
+    }
 app.get('/', (req, res) => {
+    res.sendFile(__dirname + '/landing.html');
+});
+
+app.get('/login', (req, res) => {
     res.sendFile(__dirname + '/index.html');
 });
 

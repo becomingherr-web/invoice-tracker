@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Tracker — Get Paid Faster</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --bg: #f8fafc;
+            --text: #0f172a;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+
+        /* Navbar */
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 2rem; max-width: 1100px; margin: 0 auto; }
+        .logo { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+        .nav-links a { text-decoration: none; color: var(--text-light); font-weight: 500; font-size: 0.95rem; }
+        .nav-links a:hover { color: var(--primary); }
+        .btn { background: var(--primary); color: white; border: none; padding: 0.7rem 1.4rem; border-radius: 8px; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-block; transition: 0.2s; }
+        .btn:hover { background: var(--primary-dark); }
+        .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
+
+        /* Hero */
+        .hero { text-align: center; padding: 5rem 1.5rem 4rem; max-width: 900px; margin: 0 auto; }
+        .badge { display: inline-block; background: #eef2ff; color: var(--primary); padding: 0.35rem 0.9rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; margin-bottom: 1.2rem; }
+        .hero h1 { font-size: 3rem; line-height: 1.15; margin-bottom: 1.2rem; letter-spacing: -0.02em; }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-light); max-width: 650px; margin: 0 auto 2rem; }
+        .hero-buttons { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+        /* Features */
+        .features { max-width: 1100px; margin: 0 auto; padding: 4rem 1.5rem; }
+        .section-title { text-align: center; font-size: 2rem; margin-bottom: 0.5rem; }
+        .section-sub { text-align: center; color: var(--text-light); margin-bottom: 2.5rem; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
+        .card { background: white; padding: 1.75rem; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .card-icon { font-size: 1.8rem; margin-bottom: 0.75rem; }
+        .card h3 { margin-bottom: 0.5rem; font-size: 1.1rem; }
+        .card p { color: var(--text-light); font-size: 0.95rem; }
+
+        /* Pricing */
+        .pricing { max-width: 1000px; margin: 0 auto; padding: 4rem 1.5rem; }
+        .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 2rem; }
+        .price-card { background: white; padding: 2rem; border-radius: 14px; border: 2px solid var(--border); text-align: center; position: relative; }
+        .price-card.featured { border-color: var(--primary); box-shadow: 0 10px 30px rgba(99,102,241,0.15); }
+        .popular-tag { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--primary); color: white; font-size: 0.75rem; padding: 0.2rem 0.8rem; border-radius: 999px; font-weight: 600; }
+        .price { font-size: 2.5rem; font-weight: 700; margin: 1rem 0; }
+        .price span { font-size: 1rem; font-weight: 400; color: var(--text-light); }
+        .price-card ul { list-style: none; text-align: left; margin: 1.5rem 0; }
+        .price-card ul li { padding: 0.4rem 0; color: var(--text-light); font-size: 0.95rem; }
+        .price-card ul li::before { content: "✓ "; color: #10b981; font-weight: 700; }
+
+        /* Footer */
+        footer { text-align: center; padding: 3rem 1.5rem; color: var(--text-light); font-size: 0.9rem; border-top: 1px solid var(--border); margin-top: 3rem; }
+
+        @media (max-width: 640px) {
+            .hero h1 { font-size: 2.2rem; }
+            .nav-links { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">📊 Invoice Tracker</div>
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#pricing">Pricing</a>
+            <a href="/login" class="btn">Sign In</a>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="badge">Built for Freelancers & Small Agencies</div>
+        <h1>Stop chasing <span>late payments</span>. Get paid faster.</h1>
+        <p>Track your invoices, automatically spot overdue clients, and send polite payment reminders in one click. No complex accounting software needed.</p>
+        <div class="hero-buttons">
+            <a href="/login" class="btn">Get Started Free →</a>
+            <a href="#features" class="btn btn-outline">See Features</a>
+        </div>
+    </section>
+
+    <section class="features" id="features">
+        <h2 class="section-title">Everything you need to get paid</h2>
+        <p class="section-sub">Simple, fast, and built for busy freelancers.</p>
+        <div class="grid">
+            <div class="card">
+                <div class="card-icon">📊</div>
+                <h3>Live Dashboard</h3>
+                <p>See total outstanding payments, total paid, and invoice counts at a glance.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon">⏰</div>
+                <h3>Overdue Tracker</h3>
+                <p>Automatically flags invoices that pass their due date so nothing slips through.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon">📧</div>
+                <h3>One-Click Reminders</h3>
+                <p>Copy a polite, pre-written payment reminder to send via email or WhatsApp instantly.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon">🔍</div>
+                <h3>Search & Filter</h3>
+                <p>Filter by Paid, Unpaid, or Overdue, and find any client invoice in seconds.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon">🔐</div>
+                <h3>Private & Secure</h3>
+                <p>Magic link login with no passwords. Your invoices are private to your account.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon">⚡</div>
+                <h3>Zero Setup</h3>
+                <p>No spreadsheets to mess up. Add your first invoice in under 10 seconds.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="pricing" id="pricing">
+        <h2 class="section-title">Simple Pricing</h2>
+        <p class="section-sub">Start free. Upgrade when you're ready.</p>
+        <div class="pricing-grid">
+            <div class="price-card">
+                <h3>Starter</h3>
+                <div class="price">$0<span>/month</span></div>
+                <ul>
+                    <li>Up to 5 invoices</li>
+                    <li>Overdue tracker</li>
+                    <li>Copy reminder templates</li>
+                </ul>
+                <a href="/login" class="btn btn-outline" style="width:100%;">Start Free</a>
+            </div>
+            <div class="price-card featured">
+                <div class="popular-tag">MOST POPULAR</div>
+                <h3>Freelancer</h3>
+                <div class="price">$15<span>/month</span></div>
+                <ul>
+                    <li>Unlimited invoices</li>
+                    <li>Overdue tracker & filters</li>
+                    <li>Copy reminder templates</li>
+                    <li>Priority support</li>
+                </ul>
+                <a href="/login" class="btn" style="width:100%;">Start 7-Day Free Trial</a>
+            </div>
+            <div class="price-card">
+                <h3>Agency</h3>
+                <div class="price">$29<span>/month</span></div>
+                <ul>
+                    <li>Everything in Freelancer</li>
+                    <li>Automatic email reminders</li>
+                    <li>Multiple team members</li>
+                    <li>Custom branding (coming soon)</li>
+                </ul>
+                <a href="/login" class="btn" style="width:100%;">Get Started</a>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        © 2026 Invoice Tracker. Built for freelancers who value their time.
+    </footer>
+
+</body>
+</html>
